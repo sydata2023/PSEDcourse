@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dr. Yoon's Density Drop</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;padding:16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#132a3a;line-height:1.55;background:#fff}
+  .wrap{max-width:900px;margin:0 auto}
+  h1{margin:0 0 14px;font-size:clamp(24px,4vw,32px);color:#0b3d5c}
+  h2{margin:0 0 10px;font-size:19px;color:#0b3d5c}
+  .intro{background:#EAF6FB;border-radius:12px;padding:16px 20px;margin-bottom:18px;font-size:15.5px}
+  .intro p{margin:0 0 6px}.intro p:last-child{margin:0}
+  .grid{display:flex;flex-wrap:wrap;gap:18px;margin-bottom:18px}
+  .panel{background:#fff;border:1px solid #E1EEF3;border-radius:12px;padding:18px 20px}
+  .controls{flex:1 1 340px}
+  .tankbox{flex:0 0 300px;margin:0 auto}
+  .status{display:inline-block;background:#0b3d5c;color:#fff;border-radius:999px;padding:4px 14px;font-size:14px;font-weight:700;margin-bottom:12px}
+  .pt{margin-bottom:16px}
+  .pt label,.lbl{display:block;font-size:14px;font-weight:700;color:#0b3d5c;margin-bottom:2px}
+  .sub{font-size:13px;color:#3e5567;margin:0 0 4px}
+  .row{display:flex;align-items:center;gap:10px}
+  .row input[type=range]{flex:1;min-width:0;accent-color:#2E9BB8;height:28px}
+  .row input[type=number]{width:74px;font-size:16px;padding:6px 8px;border:1px solid #b9d3df;border-radius:8px;color:#132a3a}
+  .unit{font-size:14px;color:#3e5567;min-width:34px}
+  .readout{background:#F7FBFD;border:1px solid #E1EEF3;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14.5px}
+  .readout strong{font-variant-numeric:tabular-nums}
+  button{font:inherit;cursor:pointer;border-radius:10px;border:0;padding:11px 20px;font-weight:700;font-size:15.5px}
+  #drop{background:#0b3d5c;color:#fff;width:100%}
+  #drop:disabled{background:#9db3c0;cursor:not-allowed}
+  .ghost{background:#EAF6FB;color:#0b3d5c;border:1px solid #b9d3df;padding:8px 14px;font-size:14px}
+  button:focus-visible,input:focus-visible{outline:3px solid #ffc857;outline-offset:2px}
+  .result{min-height:48px;font-size:15px;margin:12px 0 0;padding:10px 14px;border-radius:10px;background:#FFF7DC;color:#5c4400}
+  .result:empty{background:none;padding:0}
+  svg{display:block;width:100%;height:auto}
+  .tablehead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .tablehead h2{margin:0}
+  .btns{display:flex;flex-wrap:wrap;gap:8px}
+  .scroll{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:15px}
+  th{background:#0b3d5c;color:#fff;text-align:right;padding:8px 10px;font-size:13.5px}
+  td{padding:7px 10px;text-align:right;border-bottom:1px solid #E1EEF3;font-variant-numeric:tabular-nums}
+  th:first-child,td:first-child{text-align:center}
+  th:last-child,td:last-child{text-align:left}
+  tr.new td{background:#FFF7DC}
+  .empty{color:#3e5567;font-size:14.5px;margin:0}
+  textarea{width:100%;height:120px;margin-top:10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;border:1px solid #b9d3df;border-radius:8px;padding:8px}
+  .know{background:#fff;border:1px solid #b9d3df;border-radius:12px;padding:16px 22px;margin-top:18px;font-size:14.5px}
+  .know p{margin:0 0 8px}.know p:last-child{margin:0}
+  .cap{font-size:13px;color:#146c94;font-weight:700;letter-spacing:.02em}
+  [hidden]{display:none!important}
+  body.embedded{padding:4px}
+  body.embedded h1,body.embedded .intro{display:none}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Dr. Yoon&rsquo;s Density Drop</h1>
+  <div class="intro">
+    <p>This tank is a slice of the North Atlantic Ocean, from the surface down to the seafloor at <strong>4,000 m</strong>. The water near the top is warm. The water near the bottom is very cold.</p>
+    <p><strong>Your job:</strong> make a sample of water, drop it in, and see where it ends up. Does it stay at the surface, or sink? How far?</p>
+  </div>
+
+  <div class="grid">
+    <div class="panel controls">
+      <div class="status" id="status" aria-live="polite">Trial 1</div>
+
+      <h2>Make your water sample</h2>
+      <div class="pt">
+        <label for="tNum">Temperature</label>
+        <div class="row">
+          <input type="range" id="tRange" min="-2" max="30" step="1" value="10" aria-label="Temperature slider">
+          <input type="number" id="tNum" min="-2" max="30" step="1" value="10"><span class="unit">&deg;C</span>
+        </div>
+      </div>
+      <div class="pt">
+        <label for="sNum">Salinity (saltiness)</label>
+        <p class="sub">Grams of salt in 1 kg of water. Fresh water = 0. Average seawater = 35.</p>
+        <div class="row">
+          <input type="range" id="sRange" min="0" max="40" step="1" value="35" aria-label="Salinity slider">
+          <input type="number" id="sNum" min="0" max="40" step="1" value="35"><span class="unit">g/kg</span>
+        </div>
+      </div>
+
+      <div class="readout" aria-live="polite">Density of your sample: <strong id="rhoOut">&ndash;</strong> g/mL<br><span id="cmpOut" style="font-size:13.5px;color:#3e5567"></span></div>
+
+      <button id="drop" type="button">💧 Drop it in</button>
+      <p class="result" id="result" role="status"></p>
+    </div>
+
+    <div class="panel tankbox">
+      <svg id="tank" viewBox="0 0 280 540" role="img" aria-label="Ocean tank from the surface to 4000 meters deep">
+        <defs>
+          <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#7fd0ea"/><stop offset=".33" stop-color="#2f86b5"/><stop offset=".66" stop-color="#174d7c"/><stop offset="1" stop-color="#08203d"/>
+          </linearGradient>
+        </defs>
+        <rect x="70" y="60" width="150" height="450" fill="url(#sea)" rx="4"/>
+        <rect x="70" y="506" width="150" height="10" fill="#8a7a5c"/>
+        <line x1="70" y1="60" x2="220" y2="60" stroke="#ffffff" stroke-width="2"/>
+        <text x="145" y="18" font-size="12" fill="#3e5567" text-anchor="middle">&#9660; ocean surface</text>
+        <g id="ticks" font-size="11" fill="#3e5567" text-anchor="end"></g>
+        <text x="6" y="50" font-size="11" fill="#3e5567">Depth (m)</text>
+        <g id="zones" font-size="11" font-weight="700" text-anchor="start"></g>
+        <g id="marks"></g>
+        <g id="drip" transform="translate(145,34)" opacity="0">
+          <circle id="dripC" r="9" fill="#ff6b5e" stroke="#fff" stroke-width="2"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="tablehead">
+      <h2>Your data</h2>
+      <div class="btns">
+        <button class="ghost" id="copyBtn" type="button">Copy my data</button>
+        <button class="ghost" id="clearBtn" type="button">Clear table</button>
+      </div>
+    </div>
+    <p class="empty" id="empty">No trials yet. Make a sample and drop it in.</p>
+    <div class="scroll"><table id="tbl" hidden>
+      <thead><tr><th scope="col">Trial</th><th scope="col">Temp (&deg;C)</th><th scope="col">Salinity (g/kg)</th><th scope="col">Density (g/mL)</th><th scope="col">Where it ended up</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <textarea id="copyBox" hidden readonly aria-label="Your data as text. Select all and copy."></textarea>
+  </div>
+
+  <div class="know">
+    <p class="cap">GOOD TO KNOW</p>
+    <p>Densities come from the equation ocean scientists use for seawater. The differences look tiny (the third or fourth decimal place), but in the ocean they are enough to make huge amounts of water sink.</p>
+    <p>This tank is simplified. In the real ocean, water also mixes and is pushed by winds and currents. Here, your sample simply sinks until it reaches water with the same density.</p>
+    <p>Do not refresh the page, or your data table will be erased.</p>
+  </div>
+</div>
+
+<script>
+(function(){
+  // When shown inside a Canvas page (iframe), hide the title and intro: the page already gives instructions
+  try{ if(window.self!==window.top) document.body.classList.add('embedded'); }catch(e){ document.body.classList.add('embedded'); }
+  // Seawater density at the surface (UNESCO 1981 equation of state, pressure = 0), kg/m^3
+  function rho(S,T){
+    var rw=999.842594+6.793952e-2*T-9.095290e-3*T*T+1.001685e-4*Math.pow(T,3)-1.120083e-6*Math.pow(T,4)+6.536332e-9*Math.pow(T,5);
+    var A=8.24493e-1-4.0899e-3*T+7.6438e-5*T*T-8.2467e-7*Math.pow(T,3)+5.3875e-9*Math.pow(T,4);
+    var B=-5.72466e-3+1.0227e-4*T-1.6546e-6*T*T;
+    return rw+A*S+B*Math.pow(S,1.5)+4.8314e-4*S*S;
+  }
+  function freezeC(S){ return -0.0575*S; } // approximate freezing point of seawater
+  // Simplified North Atlantic profile: depth (m), temperature (C), salinity (g/kg)
+  var PROF=[[0,20,35],[50,18,35],[150,14,35],[250,11,35],[400,8,34.95],[700,6,34.9],[1000,4.5,34.9],[1500,3.5,34.9],[2500,2.8,34.9],[4000,2,34.9]];
+  var AMB=PROF.map(function(p){return [p[0],rho(p[2],p[1])]});
+  function settleDepth(r){
+    if(r<=AMB[0][1])return 0;
+    var last=AMB[AMB.length-1];
+    if(r>=last[1])return last[0];
+    for(var i=1;i<AMB.length;i++){
+      if(r<=AMB[i][1]){var a=AMB[i-1],b=AMB[i];return a[0]+(r-a[1])/(b[1]-a[1])*(b[0]-a[0]);}
+    }
+    return last[0];
+  }
+  // Tank drawing: three equal-height zones, 0-200 m, 200-1000 m, 1000-4000 m
+  var TOP=60,H=450,Z=H/3;
+  function yOf(d){
+    if(d<=200)return TOP+d/200*Z;
+    if(d<=1000)return TOP+Z+(d-200)/800*Z;
+    return TOP+2*Z+(d-1000)/3000*Z;
+  }
+  function $(id){return document.getElementById(id)}
+  var NS='http://www.w3.org/2000/svg';
+  function el(n,a,txt){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e}
+  [0,100,200,600,1000,2000,3000,4000].forEach(function(d){
+    $('ticks').appendChild(el('text',{x:62,y:yOf(d)+4},d.toLocaleString('en-US')));
+    $('ticks').appendChild(el('line',{x1:65,y1:yOf(d),x2:70,y2:yOf(d),stroke:'#3e5567'}));
+  });
+  [[200,'#0b3d5c'],[1000,'#0b3d5c']].forEach(function(z){
+    $('zones').appendChild(el('line',{x1:70,y1:yOf(z[0]),x2:220,y2:yOf(z[0]),stroke:'#ffffff','stroke-opacity':.45,'stroke-dasharray':'4 4'}));
+  });
+  [['Surface',TOP+Z/2],['Middle',TOP+1.5*Z],['Deep',TOP+2.5*Z]].forEach(function(z){
+    $('zones').appendChild(el('text',{x:226,y:z[1]+4,fill:'#0b3d5c'},z[0]));
+  });
+
+  function tempColor(T){ // warm = coral, cold = deep blue
+    var f=Math.max(0,Math.min(1,(T+2)/32));
+    var c1=[33,90,170],c2=[255,107,94];
+    return 'rgb('+c1.map(function(v,i){return Math.round(v+(c2[i]-v)*f)}).join(',')+')';
+  }
+
+  function link(r,n){
+    $(r).addEventListener('input',function(){$(n).value=this.value;update()});
+    $(n).addEventListener('change',function(){
+      var v=Math.round(Number(this.value)),mn=Number(this.min),mx=Number(this.max);
+      if(isNaN(v))v=mn; v=Math.max(mn,Math.min(mx,v)); this.value=v; $(r).value=v; update();
+    });
+  }
+  link('tRange','tNum'); link('sRange','sNum');
+  function getT(){return Number($('tRange').value)} function getS(){return Number($('sRange').value)}
+  function isIce(T,S){return T<freezeC(S)}
+  var SURF=AMB[0][1];
+  function update(){
+    var T=getT(),S=getS();
+    if(isIce(T,S)){
+      $('rhoOut').textContent='(ice)';
+      $('cmpOut').textContent='At this temperature and salinity, the water would freeze into ice.';
+    } else {
+      var r=rho(S,T);
+      $('rhoOut').textContent=(r/1000).toFixed(4);
+      $('cmpOut').textContent = r>SURF ? 'Denser than the warm water at the ocean surface ('+(SURF/1000).toFixed(4)+' g/mL)' : 'Less dense than the warm water at the ocean surface ('+(SURF/1000).toFixed(4)+' g/mL)';
+    }
+    $('dripC').setAttribute('fill',tempColor(T));
+  }
+  update();
+
+  var data=[],trial=0,busy=false;
+  function describe(d,ice){
+    if(ice)return 'Froze into ice, floats at the surface';
+    if(d<=0)return 'Stays at the surface';
+    var m=Math.round(d/10)*10; var ms=m.toLocaleString('en-US')+' m';
+    if(d>=3999)return 'Sinks all the way to the seafloor (4,000 m)';
+    if(d<200)return 'Sinks a little, surface zone (about '+ms+')';
+    if(d<1000)return 'Sinks to the middle zone (about '+ms+')';
+    return 'Sinks into the deep zone (about '+ms+')';
+  }
+  function setInputs(dis){['tRange','tNum','sRange','sNum'].forEach(function(id){$(id).disabled=dis});}
+
+  $('drop').addEventListener('click',function(){
+    if(busy)return;
+    busy=true; trial++; $('drop').disabled=true; setInputs(true); $('result').textContent='';
+    var T=getT(),S=getS(),ice=isIce(T,S),r=ice?917:rho(S,T),d=ice?0:settleDepth(r);
+    var yEnd=(ice||d<=0)?TOP+10:yOf(d)-(d>=3999?9:0);
+    var g=$('drip'); g.setAttribute('opacity',1);
+    var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var y0=34, dur=reduce?200:900+Math.min(1800,(yEnd-y0)*5), t0=null;
+    function step(ts){
+      if(t0===null)t0=ts;
+      var f=Math.min(1,(ts-t0)/dur), e=1-Math.pow(1-f,3);
+      g.setAttribute('transform','translate(145,'+(y0+(yEnd-y0)*e)+')');
+      if(f<1)requestAnimationFrame(step); else done();
+    }
+    function done(){
+      // leave a numbered marker
+      var prev=$('marks').querySelectorAll('g'); prev.forEach(function(p){p.setAttribute('opacity',.45)});
+      var off=((trial-1)%5-2)*24;
+      var m=el('g',{transform:'translate('+(145+off)+','+yEnd+')'});
+      m.appendChild(el('circle',{r:9,fill:tempColor(T),stroke:'#fff','stroke-width':2}));
+      m.appendChild(el('text',{y:4,'font-size':10,'font-weight':700,fill:'#fff','text-anchor':'middle'},trial));
+      $('marks').appendChild(m);
+      g.setAttribute('opacity',0); g.setAttribute('transform','translate(145,34)');
+      var where=describe(d,ice);
+      data.push({trial:trial,T:T,S:S,r:ice?null:r/1000,where:where});
+      render();
+      $('result').textContent='Trial '+trial+': '+where+'.';
+      $('status').textContent='Trial '+(trial+1);
+      busy=false; $('drop').disabled=false; setInputs(false);
+    }
+    requestAnimationFrame(step);
+  });
+
+  function row(r){return [r.trial,r.T,r.S,r.r===null?'ice':r.r.toFixed(4),r.where]}
+  function render(){
+    var tb=$('tbl').tBodies[0]; tb.innerHTML='';
+    $('tbl').hidden=!data.length; $('empty').hidden=!!data.length;
+    data.forEach(function(r){
+      var tr=document.createElement('tr'); if(r.trial===trial)tr.className='new';
+      row(r).forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td)});
+      tb.appendChild(tr);
+    });
+  }
+  $('copyBtn').addEventListener('click',function(){
+    if(!data.length){$('result').textContent='Drop at least one sample before copying.';return;}
+    var txt='Trial\tTemp (C)\tSalinity (g/kg)\tDensity (g/mL)\tWhere it ended up\n'+data.map(function(r){return row(r).join('\t')}).join('\n');
+    var btn=this;
+    function fallback(){var b=$('copyBox');b.hidden=false;b.value=txt;b.focus();b.select();try{document.execCommand('copy')}catch(e){}btn.textContent='Select and copy below';}
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy my data'},1800)},fallback);
+    } else fallback();
+  });
+  var armed=false;
+  $('clearBtn').addEventListener('click',function(){
+    if(busy||!data.length)return;
+    if(!armed){armed=true;this.textContent='Click again to clear';var b=this;setTimeout(function(){armed=false;b.textContent='Clear table'},3000);return;}
+    armed=false; this.textContent='Clear table';
+    data=[];trial=0;$('marks').innerHTML='';$('result').textContent='';$('status').textContent='Trial 1';$('copyBox').hidden=true;render();
+  });
+})();
+</script>
+</body>
+</html>
